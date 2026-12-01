@@ -1,5 +1,7 @@
 #include <iostream>
 #include <string>
+#include <fstream>
+#include <filesystem>
 using namespace std;
 
 class booking
@@ -16,7 +18,7 @@ public:
 		bookingID = "";
 	}
 
-	booking(string sD, string eD, string sT, string eT, string ID, string rN)
+	booking(string sT, string eT, string ID, string rN)
 	{
 		startTime = sT;
 		endTime = eT;
@@ -47,16 +49,17 @@ void displayMenu() // displays main menu to the user
 	cout << "1. Create a booking" << endl;
 	cout << "2. Delete a booking" << endl;
 	cout << "3. View a booking" << endl;
+	cout << "4. Exit" << endl;
 	cout << ": ";
 }
 
-string spacesRemoval(string s) // function to remove spaces from a string for date formatting
+string dateTimeFormat(string s) // function to remove spaces from a string for date formatting
 {
 	for (int i = 0; i < s.length(); i++)
 	{
 		if (s[i] == ' ')
 		{
-			s.erase(i, 1);
+			s[i] = '|';
 		}
 	}
 
@@ -64,7 +67,7 @@ string spacesRemoval(string s) // function to remove spaces from a string for da
 	return s;
 }
 
-void createBooking(booking bookings[], string rooms[]) // function to create a booking
+void createBooking(vector<booking> bookings, vector<string> rooms) // function to create a booking
 {
 	string firstName, lastName, startTime, endTime, bookingID;
 	bool booked;
@@ -73,10 +76,13 @@ void createBooking(booking bookings[], string rooms[]) // function to create a b
 	cin >> firstName;
 	cout << "Enter client last name: ";
 	cin >> lastName;
-	cout << "Enter start date and time (dd/mm/yyyy,hh:mm) (24hr): ";
-	cin >> startTime;
-	cout << "Enter end date and time (dd/mm/yyyy,hh:mm) (24hr): ";
-	cin >> endTime;
+	cin.ignore(1000, '\n');
+	cout << "Enter start date and time (dd/mm/yyyy hh:mm) (24hr): ";
+	getline(cin, startTime);
+	cout << "Enter end date and time (dd/mm/yyyy hh:mm) (24hr): ";
+	getline(cin, endTime);
+	dateTimeFormat(startTime); // format the start and end times to replace space with comma
+	dateTimeFormat(endTime);
 
 	for (int roomCounter = 0; roomCounter < 5; roomCounter++)
 	{
@@ -87,36 +93,86 @@ void createBooking(booking bookings[], string rooms[]) // function to create a b
 			if (rooms[roomCounter] == bookings[bookingCounter].getRoomNumber())
 			{
 				string bookingStartTime, bookingEndTime;
-				bookings[bookingCounter].getBookingTime(bookingStartTime, bookingEndTime); // get the start and end time of the selected booking
-
-				if ((startDate >= bookingStartDate && startDate <= bookingEndDate) || (endDate >= bookingStartDate && endDate <= bookingEndDate)) // check if the new booking overlaps with an existing booking
+				bookings[bookingCounter].getBookingTime(bookingStartTime, bookingEndTime); // get the start and end times of the selected booking
+				if ((stoi(startTime.substr(6, 4)) >= stoi(bookingStartTime.substr(6, 4)) && stoi(startTime.substr(6, 4)) <= stoi(bookingEndTime.substr(6, 4))) || (stoi(endTime.substr(6, 4)) >= stoi(bookingStartTime.substr(6, 4)) && stoi(endTime.substr(6, 4)) <= stoi(bookingEndTime.substr(6, 4))))
 				{
-					if ((startTime >= bookingStartTime && startTime <= bookingEndTime) || (endTime >= bookingStartTime && endTime <= bookingEndTime))
+					if ((stoi(startTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(startTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))) || (stoi(endTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(endTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))))
 					{
-						booked = true; // set booked to true if the new booking overlaps with an existing booking
-						break; // break out of the loop if the room is already booked
+						if ((stoi(startTime.substr(0, 2)) >= stoi(bookingStartTime.substr(0, 2)) && stoi(startTime.substr(0, 2)) <= stoi(bookingEndTime.substr(0, 2))) || (stoi(endTime.substr(0, 2)) >= stoi(bookingStartTime.substr(0, 2)) && stoi(endTime.substr(0, 2)) <= stoi(bookingEndTime.substr(0, 2))))
+						{
+							if ((stoi(startTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(startTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))) || (stoi(endTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(endTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))))
+							{
+								if ((stoi(startTime.substr(11, 2)) >= stoi(bookingStartTime.substr(11, 2)) && stoi(startTime.substr(11, 2)) <= stoi(bookingEndTime.substr(11, 2))) || (stoi(endTime.substr(11, 2)) >= stoi(bookingStartTime.substr(11, 2)) && stoi(endTime.substr(11, 2)) <= stoi(bookingEndTime.substr(11, 2))))
+								{
+									if ((stoi(startTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(startTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))) || (stoi(endTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(endTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))))
+									{
+										if ((stoi(startTime.substr(14, 2)) >= stoi(bookingStartTime.substr(14, 2)) && stoi(startTime.substr(14, 2)) <= stoi(bookingEndTime.substr(14, 2))) || (stoi(endTime.substr(14, 2)) >= stoi(bookingStartTime.substr(14, 2)) && stoi(endTime.substr(14, 2)) <= stoi(bookingEndTime.substr(14, 2))))
+										{
+											booked = true; // Room is booked already, so move onto the next room
+											break;
+										}
+									}
+								}
+							}
+						}
 					}
 				}
 			}
+		}
+
+		if (!booked)
+		{
+
 		}
 	}
 }
 
 int main()
 {
-	spacesRemoval("01/02/2026, 12:00"); // test the removeSpaces function
-	booking bookings[3]; // arays to store the bookings and rooms stored in the save file
-	string rooms[5];
-
-	for (int i = 0; i < 5; i++) // loop to create rooms with default values for testing, to be edited to pull bookings and rooms from save file in future
+	if (!filesystem::exists("rooms.txt") || filesystem::is_empty("rooms.txt")) // if the file containing the room names doesn't exist, create the file and ask the user to input the number of rooms to create
 	{
-		rooms[i] = i + 1;
+		string roomName;
+		int numOfRooms;
+		ofstream creatingRooms("rooms.txt");
+		cout << "no rooms found, please enter the number of rooms to create: ";
+		cin >> numOfRooms;  
+		cin.ignore(1000, '\n');
+
+		for (int i = 0; i < numOfRooms; i++)
+		{
+			getline(cin, roomName);
+			creatingRooms << roomName << endl;
+		}
+		creatingRooms.close();
+	}
+	if (!filesystem::exists("bookings.csv")) // if the file containing the bookings doesn't exist, create the file
+	{
+		ofstream creatingBookings("bookings.csv");
+		creatingBookings.close();
 	}
 
-	// Test bookings:
-	bookings[0] = booking("01/02/2026", "08/02/2026", "12:00", "12:00", "eeva10102", "1"); // Client name: Elissa Evans
-	bookings[1] = booking("01/02/2026", "08/02/2026", "12:00", "12:00", "teva30102", "3"); // Client name: Troy Evans
-	bookings[2] = booking("05/08/2026", "06/08/2026", "12:00", "09:00", "jhar20102", "4"); // Client name: John Harris
+	vector<string> rooms; // create an array of rooms with the size of the number of rooms in the file
+	vector<booking> bookings;
+	string line, lineSplitter, startTime, endTime, bookingID, roomNumber;
+	ifstream roomsFile("rooms.txt");
+	while (getline(roomsFile, line))
+	{
+		rooms.push_back(line);
+	}
+	roomsFile.close();
+
+	ifstream bookingsFile("bookings.csv"); // take the bookings from the save file and store them in the bookings vector for in application use
+	getline(bookingsFile, line); // skip the first line to ignore the column names
+	while (getline(bookingsFile, line))
+	{
+		istringstream lineStream(line); // split the line containing the booking into individual parts to create the object
+		getline(lineStream, startTime, ',');
+		getline(lineStream, endTime, ',');
+		getline(lineStream, bookingID, ',');
+		getline(lineStream, roomNumber, ',');
+		bookings.push_back(booking(startTime, endTime, bookingID, roomNumber));
+	}
+	bookingsFile.close();
 
 	while (true) // loop to keep the application running until the user exits
 	{
@@ -134,6 +190,9 @@ int main()
 			break;
 		case 3: // view a booking
 			cout << "View a booking" << endl;
+			break;
+		case 4: // exit the application
+			cout << "Exiting the application." << endl;
 			break;
 		default: // invalid input
 			cout << "Invalid option, please try again." << endl;
