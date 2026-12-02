@@ -2,6 +2,7 @@
 #include <string>
 #include <fstream>
 #include <filesystem>
+#include <ctime>
 using namespace std;
 
 class booking
@@ -43,6 +44,19 @@ public:
 	}
 };
 
+time_t convertToTime(string bookingDate) // function to convert a string to a time_t object for date comparison
+{
+	tm time;
+
+	time.tm_mday = stoi(bookingDate.substr(0, 2));
+	time.tm_mon = stoi(bookingDate.substr(3, 2)) - 1;
+	time.tm_year = stoi(bookingDate.substr(6, 4)) - 1900;
+	time.tm_hour = stoi(bookingDate.substr(11, 2));
+	time.tm_min = stoi(bookingDate.substr(14, 2));
+	time.tm_sec = 0;
+	return mktime(&time);
+}
+
 void displayMenu() // displays main menu to the user
 {
 	cout << "Enter a number to select an option:" << endl;
@@ -62,8 +76,6 @@ string dateTimeFormat(string s) // function to remove spaces from a string for d
 			s[i] = '|';
 		}
 	}
-
-	cout << s << endl;
 	return s;
 }
 
@@ -81,54 +93,54 @@ void createBooking(vector<booking> bookings, vector<string> rooms) // function t
 	getline(cin, startTime);
 	cout << "Enter end date and time (dd/mm/yyyy hh:mm) (24hr): ";
 	getline(cin, endTime);
+
+	   
+
 	dateTimeFormat(startTime); // format the start and end times to replace space with comma
 	dateTimeFormat(endTime);
+	time_t start = convertToTime(startTime); // convert the start and end times to time format
+	time_t end = convertToTime(endTime);
 
-	for (int roomCounter = 0; roomCounter < 5; roomCounter++)
+	for (int roomCounter = 0; roomCounter < 5; roomCounter++) // loop through rooms and bookings to find a free room
 	{
 		booked = false; // reset booked check at the start of each room
 
 		for (int bookingCounter = 0; bookingCounter < 3; bookingCounter++)
 		{
-			if (rooms[roomCounter] == bookings[bookingCounter].getRoomNumber())
+			if (rooms[roomCounter] == bookings[bookingCounter].getRoomNumber()) // check that the booking is for the curretly selected room
 			{
 				string bookingStartTime, bookingEndTime;
-				bookings[bookingCounter].getBookingTime(bookingStartTime, bookingEndTime); // get the start and end times of the selected booking
-				if ((stoi(startTime.substr(6, 4)) >= stoi(bookingStartTime.substr(6, 4)) && stoi(startTime.substr(6, 4)) <= stoi(bookingEndTime.substr(6, 4))) || (stoi(endTime.substr(6, 4)) >= stoi(bookingStartTime.substr(6, 4)) && stoi(endTime.substr(6, 4)) <= stoi(bookingEndTime.substr(6, 4))))
+				bookings[bookingCounter].getBookingTime(bookingStartTime, bookingEndTime); // get the start and end times of the selected booking and convert them to time format
+				time_t bookingStart = convertToTime(bookingStartTime);
+				time_t bookingEnd = convertToTime(bookingEndTime);
+
+				if ((start > bookingStart && start < bookingEnd) || (end > bookingStart && end < bookingEnd))
 				{
-					if ((stoi(startTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(startTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))) || (stoi(endTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(endTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))))
-					{
-						if ((stoi(startTime.substr(0, 2)) >= stoi(bookingStartTime.substr(0, 2)) && stoi(startTime.substr(0, 2)) <= stoi(bookingEndTime.substr(0, 2))) || (stoi(endTime.substr(0, 2)) >= stoi(bookingStartTime.substr(0, 2)) && stoi(endTime.substr(0, 2)) <= stoi(bookingEndTime.substr(0, 2))))
-						{
-							if ((stoi(startTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(startTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))) || (stoi(endTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(endTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))))
-							{
-								if ((stoi(startTime.substr(11, 2)) >= stoi(bookingStartTime.substr(11, 2)) && stoi(startTime.substr(11, 2)) <= stoi(bookingEndTime.substr(11, 2))) || (stoi(endTime.substr(11, 2)) >= stoi(bookingStartTime.substr(11, 2)) && stoi(endTime.substr(11, 2)) <= stoi(bookingEndTime.substr(11, 2))))
-								{
-									if ((stoi(startTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(startTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))) || (stoi(endTime.substr(3, 2)) >= stoi(bookingStartTime.substr(3, 2)) && stoi(endTime.substr(3, 2)) <= stoi(bookingEndTime.substr(3, 2))))
-									{
-										if ((stoi(startTime.substr(14, 2)) >= stoi(bookingStartTime.substr(14, 2)) && stoi(startTime.substr(14, 2)) <= stoi(bookingEndTime.substr(14, 2))) || (stoi(endTime.substr(14, 2)) >= stoi(bookingStartTime.substr(14, 2)) && stoi(endTime.substr(14, 2)) <= stoi(bookingEndTime.substr(14, 2))))
-										{
-											booked = true; // Room is booked already, so move onto the next room
-											break;
-										}
-									}
-								}
-							}
-						}
-					}
+					booked = true;
+					break;
+				}
+				else if ((bookingStart > start && bookingStart < end) || (bookingEnd > start && bookingEnd < end))
+				{
+					booked = true;
+					break;
 				}
 			}
 		}
 
 		if (!booked)
 		{
-
+			cout << "Room: " << rooms[roomCounter] << " is available." << endl;
 		}
+	}
+	if (booked)
+	{
+		cout << "No rooms available for the selected time." << endl;
 	}
 }
 
 int main()
 {
+	system("cls");
 	if (!filesystem::exists("rooms.txt") || filesystem::is_empty("rooms.txt")) // if the file containing the room names doesn't exist, create the file and ask the user to input the number of rooms to create
 	{
 		string roomName;
@@ -183,6 +195,7 @@ int main()
 		switch (option)
 		{
 		case 1: // create a booking
+			system("cls");
 			createBooking(bookings, rooms);
 			break;
 		case 2: // delete a booking
