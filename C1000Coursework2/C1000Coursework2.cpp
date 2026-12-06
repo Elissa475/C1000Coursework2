@@ -210,7 +210,7 @@ string findTimeSlot(string time, char startOrEnd)
 	return time;
 }
 
-void createBooking(vector<booking> bookings, vector<string> rooms) // function to create a booking
+void createBooking(vector<booking>& bookings, vector<string> rooms) // function to create a booking
 {
 	string firstName, lastName, startTime, endTime, bookingID;
 	time_t start, end;
@@ -290,7 +290,7 @@ void createBooking(vector<booking> bookings, vector<string> rooms) // function t
 				time_t bookingStart = convertToTime(bookingStartTime);
 				time_t bookingEnd = convertToTime(bookingEndTime);
 
-				if ((start > bookingStart && start < bookingEnd) || (end > bookingStart && end < bookingEnd))
+				if ((start >= bookingStart && start < bookingEnd) || (end > bookingStart && end <= bookingEnd))
 				{
 					booked = true;
 					break;
@@ -310,7 +310,24 @@ void createBooking(vector<booking> bookings, vector<string> rooms) // function t
 			cin >> createBookingChoice;
 			if (toupper(createBookingChoice[0]) == 'Y')
 			{
-				cout << "booking  created\n" << endl;
+				startTime = dateTimeFormat(startTime, 'p'); // format the start and end times to replace space with | for storage
+				endTime = dateTimeFormat(endTime, 'p');
+				
+				for (int i = 0; i < lastName.length(); i++) // make sure that the client's last name is stored in lowercase to create the ID
+				{
+					lastName[i] = tolower(lastName[i]);
+				}
+				firstName[0] = tolower(firstName[0]); // make sure that the first letter of the first name is stored in lowercase to create the ID
+				string ID = firstName[0] + lastName.substr(0, 3) + startTime.substr(11, 2) + startTime.substr(0, 2) + startTime.substr(3, 2) + rooms[roomCounter][0]; // create a booking ID based on client name, room and time of the booking
+				lastName[0] = toupper(lastName[0]); // change the first letter of the last name back to uppercase for storage
+
+				ofstream bookingCreation("bookings.csv", ios::app); // open the bookings file and add the new booking
+				bookingCreation << startTime << "," << endTime << "," << ID << "," << rooms[roomCounter] << "," << lastName << endl;
+				bookingCreation.close();
+				bookings.push_back(booking(startTime, endTime, ID, rooms[roomCounter], lastName)); // add the new booking to the bookings vector for in application use
+				cout << "booking  created, press enter to continue" << endl;
+				cin;
+				cin.ignore(1000, '\n');
 				break;
 			}
 		}
@@ -373,9 +390,12 @@ void viewBooking(vector<booking> bookings, vector<string> rooms)
 	}
 }
 
-void deleteBooking(vector<booking> bookings, vector<string> rooms)
+void deleteBooking(vector<booking>& bookings, vector<string> rooms)
 {
 	string searchInfo, startTime, endTime;
+	int listNum = 0;
+	vector<booking> foundBookings;
+	vector<int> foundBookingsNum;
 	vector<int> bookingsNum;
 	while (true)
 	{
@@ -396,8 +416,10 @@ void deleteBooking(vector<booking> bookings, vector<string> rooms)
 				if (searchInfo == bookings[i].getBookingID())
 				{
 					bookings[i].getBookingTime(startTime, endTime);
-					cout << "Booking found:\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << "\nLast name: " << bookings[i].getLastName() << '\n' << endl;
+					cout << "Booking " << listNum + 1 << ":\n" << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << "\nLast name: " << bookings[i].getLastName() << '\n' << endl;
 					bookingsNum.push_back(i);
+					listNum++;
+					foundBookingsNum.push_back(listNum);
 				}
 			}
 			break;
@@ -412,8 +434,10 @@ void deleteBooking(vector<booking> bookings, vector<string> rooms)
 				if (searchInfo == bookings[i].getLastName())
 				{
 					bookings[i].getBookingTime(startTime, endTime);
-					cout << "Booking found:\nBooking ID: " << bookings[i].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << '\n' << endl;
+					cout << "Booking " << listNum + 1 << ":\n" << "Booking found:\nBooking ID: " << bookings[i].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << '\n' << endl;
 					bookingsNum.push_back(i);
+					listNum++;
+					foundBookingsNum.push_back(listNum);
 				}
 			}
 			break;
@@ -428,13 +452,25 @@ void deleteBooking(vector<booking> bookings, vector<string> rooms)
 		}
 		else
 		{
-			break;
+			if (bookingsNum.size() == 1)
+			{
+				string choice;
+				cout << "Are you sure you would like to delete this booking? (Y/N)" << endl;
+				cin >> choice;
+				if (toupper(choice[0]) == 'Y')
+				{
+					bookings.erase(bookings.begin() + bookingsNum[0]);
+					ofstream deleteBooking("bookings.csv");
+					for (int i = 0; i < bookings.size(); i++)
+					{
+						bookings[i].getBookingTime(startTime, endTime);
+						deleteBooking << startTime << "," << endTime << "," << bookings[i].getBookingID() << "," << bookings[i].getRoomNumber() << "," << bookings[i].getLastName() << endl;
+					}
+					deleteBooking.close();
+				}
+			}
 		}
 	}
-
-	cout << "escaped loop" << endl;
-	cin;
-	cin.ignore(1000, '\n');
 }
 
 int main()
@@ -473,7 +509,6 @@ int main()
 	roomsFile.close();
 
 	ifstream bookingsFile("bookings.csv"); // take the bookings from the save file and store them in the bookings vector for in application use
-	getline(bookingsFile, line); // skip the first line to ignore the column names
 	while (getline(bookingsFile, line))
 	{
 		istringstream lineStream(line); // split the line containing the booking into individual parts to create the object
