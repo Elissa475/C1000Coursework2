@@ -8,7 +8,7 @@ using namespace std;
 class booking
 {
 private:
-	string startTime, endTime, bookingID, roomNumber;
+	string startTime, endTime, bookingID, roomNumber, lastName;
 
 public:
 	booking() // Defualt and custom constructor for booking class
@@ -17,14 +17,16 @@ public:
 		endTime = "";
 		roomNumber = "";
 		bookingID = "";
+		lastName = "";
 	}
 
-	booking(string sT, string eT, string ID, string rN)
+	booking(string sT, string eT, string ID, string rN, string lN)
 	{
 		startTime = sT;
 		endTime = eT;
 		bookingID = ID;
 		roomNumber = rN;
+		lastName = lN;
 	}
 
 	void getBookingTime(string& sT, string& eT)
@@ -41,6 +43,11 @@ public:
 	string getBookingID()
 	{
 		return bookingID;
+	}
+
+	string getLastName()
+	{
+		return lastName;
 	}
 };
 
@@ -62,52 +69,213 @@ void displayMenu() // displays main menu to the user
 	cout << "Enter a number to select an option:" << endl;
 	cout << "1. Create a booking" << endl;
 	cout << "2. Delete a booking" << endl;
-	cout << "3. View a booking" << endl;
+	cout << "3. View a booking\n" << endl;
 	cout << "4. Exit" << endl;
 	cout << ": ";
 }
 
-string dateTimeFormat(string s) // function to remove spaces from a string for date formatting
+string dateTimeFormat(string time, char converstionType) // function to remove spaces from a string for date formatting
 {
-	for (int i = 0; i < s.length(); i++)
+	if (converstionType == 'p') // check if the string is being formatted to add a space or a pipe
 	{
-		if (s[i] == ' ')
+		for (int i = 0; i < time.length(); i++) // change the space in the string for a pipe
 		{
-			s[i] = '|';
+			if (time[i] == ' ')
+			{
+				time[i] = '|';
+			}
 		}
 	}
-	return s;
+	else
+	{
+		for (int i = 0; i < time.length(); i++) // change the pipe character in the string to a space
+		{
+			if (time[i] == '|')
+			{
+				time[i] = ' ';
+			}
+		}
+	}
+	
+	return time;
+}
+
+string findTimeSlot(string time, char startOrEnd)
+{
+	if (stoi(time.substr(11, 2)) % 2 != 0) // Check if the selected time fits into 2 hour time slots
+	{
+		if (startOrEnd == 's') // Checks if the hour should be rounded up our down
+		{
+			int timeCorrection = stoi(time.substr(11, 2)) - 1; // subtract 1 from the hour if rounding down
+			if (timeCorrection < 10) //  if the hour is less than 10, an extra 0 needs to be added so the format is correct
+			{
+				time.replace(11, 5, "0" + to_string(timeCorrection) + ":00"); // replace the hour and minute with corrected time
+			}
+			else
+			{
+				time.replace(11, 5, to_string(timeCorrection) + ":00"); // see comment on line 208
+			}
+		}
+		else
+		{
+			int timeCorrection = stoi(time.substr(11, 2)) + 1; // Add 1 to the hour if rounding up
+			if (timeCorrection == 24) // if the hour is increaded to 24, the date needs to be pushed forward by a day and the time set to 00:00
+			{
+				int month = stoi(time.substr(3, 2));  // gets the month and day from the inputted date
+				int day = stoi(time.substr(0, 2));
+				if ((month == 12) && day == 31) // checks if the year needs to be changed
+				{
+					time.replace(6, 4, to_string(stoi(time.substr(6, 4)) + 1)); // increase the stored year by 1 and set the month and day to 01/01
+					time.replace(3, 2, "01");
+					time.replace(0, 2, "01");
+				}
+				else if (month == 10 && day == 31) // Oct doesn't need an extra 0 for formatting, so it must be changed differently to the other months with 31 days
+				{
+					time.replace(3, 2, "11"); // increase the month by 1 and set the day to 01
+					time.replace(0, 2, "01");
+				}
+				else if ((month == 1 || month == 3 || month == 5 || month == 7 || month == 8) && day == 31) // any other months with a number <10 and with 31 days can be changed the same way
+				{
+					time.replace(3, 2, '0' + to_string(month + 1)); // increase the month by 1, adding the extra 0 for formatting, and setting the day to the 1st of the month
+					time.replace(0, 2, "01");
+				}
+				else if (month == 02)
+				{
+					int year = stoi(time.substr(6, 4));
+					bool leapYear = false;
+					if (year % 4 == 0) // work out if the year is a leap year to determine the number of days in february
+					{
+						if (year % 100 == 0)
+						{
+							if (year % 400 == 0)
+							{
+								leapYear = true;
+
+							}
+						}
+						else
+						{
+							leapYear = true;
+						}
+					}
+					if (leapYear && day == 29) // if it is a leap year and the day is the 29th, change the date
+					{
+						time.replace(3, 2, "03");
+						time.replace(0, 2, "01");
+					}
+					else if (!leapYear && day == 28) // if it is not a leap year and the day is the 28th, change the date
+					{
+						time.replace(3, 2, "03");
+						time.replace(0, 2, "01");
+					}
+				}
+				else if (month == 11 && day == 30) // checks if the month is november and the day is the last day of the month
+				{
+					time.replace(3, 2, "12"); // set the month to december and the day to the 1st of the month
+					time.replace(0, 2, "01");
+				}
+				else if ((month == 4 || month == 6 || month == 9) && day == 30) // checks if the month has 30 days and the day is the last day of the month
+				{
+					time.replace(3, 2, '0' + to_string(month + 1)); // increase the month by 1, adding the extra 0 for formatting, and setting the day to the 1st of the month
+					time.replace(0, 2, "01");
+				}
+				else
+				{
+					if (day < 10)
+					{
+						time.replace(0, 2, '0' + to_string(day + 1)); // increase the day by 1, adding the extra 0 for formatting
+
+					}
+					else
+					{
+						time.replace(0, 2, to_string(day + 1)); // increase the day by 1
+					}
+				}
+				time.replace(11, 5, "00:00"); // set the time to midnight
+			}
+			else if (timeCorrection < 10) // checks if an extra 0 is needed for the our to have correct formatting
+			{
+				time.replace(11, 5, '0' + to_string(timeCorrection) + ":00"); // see comment on line 208
+			}
+			else
+			{
+				time.replace(11, 5, to_string(timeCorrection) + ":00"); // see comment on line 208
+			}
+		}
+	}
+	else
+	{
+		time.replace(14, 2, "00");
+	}
+	return time;
 }
 
 void createBooking(vector<booking> bookings, vector<string> rooms) // function to create a booking
 {
 	string firstName, lastName, startTime, endTime, bookingID;
+	time_t start, end;
 	bool booked;
-
-	cout << "Enter client first name: "; // Enter information for the booking
-	cin >> firstName;
-	cout << "Enter client last name: ";
-	cin >> lastName;
-	cin.ignore(1000, '\n');
-	cout << "Enter start date and time (dd/mm/yyyy hh:mm) (24hr): ";
-	getline(cin, startTime);
-	cout << "Enter end date and time (dd/mm/yyyy hh:mm) (24hr): ";
-	getline(cin, endTime);
-	
-	if (stoi(startTime.substr(11, 2)) % 2 != 0)
+	while (true)
 	{
-		if (stoi(startTime.substr(14, 2)) < 30)
+		bool correctInfo = false;
+		while (!correctInfo) // loop to ensure that the data entered is correct to further prevent errors
 		{
-			int timeCorrection = stoi(startTime.substr(11, 2)) - 1;
-			startTime.replace(11, 2, to_string(timeCorrection));
-			cout << "Start time has been corrected to: " << startTime << endl;
+			cout << "Enter client first name: "; // Enter information for the booking
+			getline(cin, firstName);
+			cout << "Enter client last name: ";
+			getline(cin, lastName);
+			cout << "Enter start date and time (dd/mm/yyyy hh:mm) (24hr): ";
+			getline(cin, startTime);
+			cout << "Enter end date and time (dd/mm/yyyy hh:mm) (24hr): ";
+			getline(cin, endTime);
+
+			if (startTime.length() != 16 || endTime.length() != 16) // check that both start and end times are correct
+			{
+				if (startTime.length() != 16) // if one or both of the booking times are incorrect then output the corresponding message
+				{
+					cout << "Start time for the booking is incorrect, please try again." << endl;
+				}
+				if (endTime.length() != 16)
+				{
+					cout << "End time for the booking is incorrect, please try again." << endl;
+				}
+
+				cout << "\n\n" << endl;
+			}
+			else if (startTime[2] != '/' || endTime[2] != '/' || startTime[5] != '/' || endTime[5] != '/' || startTime[13] != ':' || endTime[13] != ':') // check that the dates are entered int the correct format
+			{
+				cout << "please ensure dates are formatted correctly\n\n" << endl;
+			}
+			else
+			{
+				system("cls");
+				string isCorrect;
+				cout << "First name: " << firstName << "\nLast name: " << lastName << "\nStart time: " << startTime << "\nEnd time: " << endTime << "\n\nis the entered info correct? (Y/N) "; // Ask user if data is correct as a final check
+				getline(cin, isCorrect);
+				if (toupper(isCorrect[0]) == 'Y')
+				{
+					correctInfo = true;
+				}
+			}
+		}
+
+		system("cls");
+		dateTimeFormat(startTime, 'p'); // format the start and end times to replace space with |
+		dateTimeFormat(endTime, 'p');
+		startTime = findTimeSlot(startTime, 's'); // find the timeslot that the client best fits
+		endTime = findTimeSlot(endTime, 'e');
+		start = convertToTime(startTime); // convert the start and end times to time format
+		end = convertToTime(endTime);
+
+		if (end <= start) // check that the booking is entered to finish after it starts
+		{
+			cout << "End time for booking is before or at the same time as start time" << "\nStart time: " << startTime << "\nEnd time: " << endTime << endl;
+		}
+		else // if everything is correct move on to find a room
+		{
+			break;
 		}
 	}
-
-	dateTimeFormat(startTime); // format the start and end times to replace space with comma
-	dateTimeFormat(endTime);
-	time_t start = convertToTime(startTime); // convert the start and end times to time format
-	time_t end = convertToTime(endTime);
 
 	for (int roomCounter = 0; roomCounter < rooms.size(); roomCounter++) // loop through rooms and bookings to find a free room
 	{
@@ -137,13 +305,136 @@ void createBooking(vector<booking> bookings, vector<string> rooms) // function t
 
 		if (!booked)
 		{
-			cout << "Room: " << rooms[roomCounter] << " is available." << endl;
+			string createBookingChoice;
+			cout << "Room: " << rooms[roomCounter] << " is available, create booking? (Y/N)" << endl;
+			cin >> createBookingChoice;
+			if (toupper(createBookingChoice[0]) == 'Y')
+			{
+				cout << "booking  created\n" << endl;
+				break;
+			}
 		}
 	}
 	if (booked)
 	{
 		cout << "No rooms available for the selected time." << endl;
 	}
+}
+
+void viewBooking(vector<booking> bookings, vector<string> rooms)
+{
+	string searchInfo, startTime, endTime;
+	bool exit = false;
+	while (!exit)
+	{
+		char searchOption;
+		cout << "Please choose a search method\n1. Search by ID\n2. Search by name\n\n3. Main menu\n: ";
+		cin >> searchOption;
+
+		switch (searchOption)
+		{
+		case '1':
+			cin.ignore(1000, '\n');
+			system("cls");
+			cout << "Enter booking ID: ";
+			getline(cin, searchInfo);
+
+			for (int i = 0; i < bookings.size(); i++)
+			{
+				if (searchInfo == bookings[i].getBookingID())
+				{
+					bookings[i].getBookingTime(startTime, endTime);
+					cout << "Booking found:\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << "\nLast name: " << bookings[i].getLastName() << '\n' << endl;
+				}
+			}
+			break;
+		case '2':
+			cin.ignore(1000, '\n');
+			system("cls");
+			cout << "Enter last name: ";
+			getline(cin, searchInfo);
+
+			for (int i = 0; i < bookings.size(); i++)
+			{
+				if (searchInfo == bookings[i].getLastName())
+				{
+					bookings[i].getBookingTime(startTime, endTime);
+					cout << "Booking found:\nBooking ID: " << bookings[i].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << '\n' << endl;
+				}
+			}
+			break;
+		case '3':
+			exit = true;
+			break;
+		default:
+			cout << "Invalid option selected" << endl;
+			break;
+		}
+	}
+}
+
+void deleteBooking(vector<booking> bookings, vector<string> rooms)
+{
+	string searchInfo, startTime, endTime;
+	vector<int> bookingsNum;
+	while (true)
+	{
+		char searchOption;
+		cout << "Please choose a search method\n1. Search by ID\n2. Search by name\n: ";
+		cin >> searchOption;
+
+		switch (searchOption)
+		{
+		case '1':
+			cin.ignore(1000, '\n');
+			system("cls");
+			cout << "Enter booking ID: ";
+			getline(cin, searchInfo);
+
+			for (int i = 0; i < bookings.size(); i++)
+			{
+				if (searchInfo == bookings[i].getBookingID())
+				{
+					bookings[i].getBookingTime(startTime, endTime);
+					cout << "Booking found:\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << "\nLast name: " << bookings[i].getLastName() << '\n' << endl;
+					bookingsNum.push_back(i);
+				}
+			}
+			break;
+		case '2':
+			cin.ignore(1000, '\n');
+			system("cls");
+			cout << "Enter last name: ";
+			getline(cin, searchInfo);
+
+			for (int i = 0; i < bookings.size(); i++)
+			{
+				if (searchInfo == bookings[i].getLastName())
+				{
+					bookings[i].getBookingTime(startTime, endTime);
+					cout << "Booking found:\nBooking ID: " << bookings[i].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << '\n' << endl;
+					bookingsNum.push_back(i);
+				}
+			}
+			break;
+		default:
+			cout << "Invalid option selected" << endl;
+			break;
+		}
+
+		if (bookingsNum.size() == 0)
+		{
+			cout << "No bookings found, try again" << endl;
+		}
+		else
+		{
+			break;
+		}
+	}
+
+	cout << "escaped loop" << endl;
+	cin;
+	cin.ignore(1000, '\n');
 }
 
 int main()
@@ -173,7 +464,7 @@ int main()
 
 	vector<string> rooms; // create an array of rooms with the size of the number of rooms in the file
 	vector<booking> bookings;
-	string line, lineSplitter, startTime, endTime, bookingID, roomNumber;
+	string line, lineSplitter, startTime, endTime, bookingID, roomNumber, lastName;
 	ifstream roomsFile("rooms.txt");
 	while (getline(roomsFile, line))
 	{
@@ -190,142 +481,44 @@ int main()
 		getline(lineStream, endTime, ',');
 		getline(lineStream, bookingID, ',');
 		getline(lineStream, roomNumber, ',');
-		bookings.push_back(booking(startTime, endTime, bookingID, roomNumber));
+		getline(lineStream, lastName, ',');
+		bookings.push_back(booking(startTime, endTime, bookingID, roomNumber, lastName));
 	}
 	bookingsFile.close();
 
-	while (true)
-	{
-		cout << "Enter start date and time (dd/mm/yyyy hh:mm) (24hr): ";
-		getline(cin, startTime);
-
-		if (stoi(startTime.substr(11, 2)) % 2 != 0) // Check if the selected time fits into 2 hour time slots
-		{
-			if (stoi(startTime.substr(14, 2)) < 30) // Checks if the hour should be rounded up our down
-			{
-				int timeCorrection = stoi(startTime.substr(11, 2)) - 1; // subtract 1 from the hour if rounding down
-				if (timeCorrection < 10) //  if the hour is less than 10, an extra 0 needs to be added so the format is correct
-				{
-					startTime.replace(11, 5, "0" + to_string(timeCorrection) + ":00"); // replace the hour and minute with corrected time
-				}
-				else
-				{
-					startTime.replace(11, 5, to_string(timeCorrection) + ":00"); // see comment on line 208
-				}
-			}
-			else
-			{
-				int timeCorrection = stoi(startTime.substr(11, 2)) + 1; // Add 1 to the hour if rounding up
-				if (timeCorrection == 24) // if the hour is increaded to 24, the date needs to be pushed forward by a day and the time set to 00:00
-				{
-					int month = stoi(startTime.substr(3, 2));  // gets the month and day from the inputted date
-					int day = stoi(startTime.substr(0, 2));
-					if ((month == 12) && day == 31) // checks if the year needs to be changed
-					{
-						startTime.replace(6, 4, to_string(stoi(startTime.substr(6, 4)) + 1)); // increase the stored year by 1 and set the month and day to 01/01
-						startTime.replace(3, 2, "01");
-						startTime.replace(0, 2, "01");
-					}
-					else if (month == 10 && day == 31) // Oct doesn't need an extra 0 for formatting, so it must be changed differently to the other months with 31 days
-					{
-						startTime.replace(3, 2, "11"); // increase the month by 1 and set the day to 01
-						startTime.replace(0, 2, "01");
-					}
-					else if ((month == 1 || month == 3 || month == 5 || month == 7 || month == 8) && day == 31) // any other months with a number <10 and with 31 days can be changed the same way
-					{
-						startTime.replace(3, 2, '0' + to_string(month + 1)); // increase the month by 1, adding the extra 0 for formatting, and setting the day to the 1st of the month
-						startTime.replace(0, 2, "01");
-					}
-					else if (month == 02)
-					{
-						int year = stoi(startTime.substr(6, 4));
-						bool leapYear = false;
-						if (year % 4 == 0) // work out if the year is a leap year to determine the number of days in february
-						{
-							if (year % 100 == 0)
-							{
-								if (year % 400 == 0)
-								{
-									leapYear = true;
-										
-								}
-							}
-							else
-							{
-								leapYear = true;
-							}
-						}
-						if (leapYear && day == 29) // if it is a leap year and the day is the 29th, change the date
-						{
-							startTime.replace(3, 2, "03");
-							startTime.replace(0, 2, "01");
-						}
-						else if (!leapYear && day == 28) // if it is not a leap year and the day is the 28th, change the date
-						{
-							startTime.replace(3, 2, "03");
-							startTime.replace(0, 2, "01");
-						}
-					}
-					else if (month == 11 && day == 30) // checks if the month is november and the day is the last day of the month
-					{
-						startTime.replace(3, 2, "12"); // set the month to december and the day to the 1st of the month
-						startTime.replace(0, 2, "01");
-					}
-					else if ((month == 4 || month == 6 || month == 9) && day == 30) // checks if the month has 30 days and the day is the last day of the month
-					{
-						startTime.replace(3, 2, '0' + to_string(month + 1)); // increase the month by 1, adding the extra 0 for formatting, and setting the day to the 1st of the month
-						startTime.replace(0, 2, "01");
-					}
-					else
-					{
-						if (day < 10)
-						{
-							startTime.replace(0, 2, '0' + to_string(day + 1)); // increase the day by 1, adding the extra 0 for formatting
-
-						}
-						else
-						{
-							startTime.replace(0, 2, to_string(day + 1)); // increase the day by 1
-						}
-					}
-					startTime.replace(11, 5, "00:00"); // set the time to midnight
-				}
-				else if (timeCorrection < 10) // checks if an extra 0 is needed for the our to have correct formatting
-				{
-					startTime.replace(11, 5, '0' + to_string(timeCorrection) + ":00"); // see comment on line 208
-				}
-				else
-				{
-					startTime.replace(11, 5, to_string(timeCorrection) + ":00"); // see comment on line 208
-				}
-			}
-			cout << "Start time has been corrected to: " << startTime << endl;
-		}
-	}
-
 	while (true) // loop to keep the application running until the user exits
 	{
+		system("cls");
 		displayMenu();  // display the main menu to the user when the application is run
-		int option;
+		char option;
+		bool exit = false;
 		cin >> option; // get the user input for the menu option
 
 		switch (option)
 		{
-		case 1: // create a booking
+		case '1': // create a booking
+			cin.ignore(1000, '\n'); // clear the input buffer for the first input of the function 
 			system("cls");
 			createBooking(bookings, rooms);
 			break;
-		case 2: // delete a booking
-			cout << "Delete a booking" << endl;
+		case '2': // delete a booking
+			system("cls");
+			deleteBooking(bookings, rooms);
 			break;
-		case 3: // view a booking
-			cout << "View a booking" << endl;
+		case '3': // view a booking
+			system("cls");
+			viewBooking(bookings, rooms);
 			break;
-		case 4: // exit the application
-			cout << "Exiting the application." << endl;
+		case '4': // exit the application
+			exit = true;
 			break;
 		default: // invalid input
 			cout << "Invalid option, please try again." << endl;
+			break;
+		}
+
+		if (exit) // if the user selected to exit, close the application
+		{
 			break;
 		}
 	}
