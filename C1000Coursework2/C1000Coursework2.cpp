@@ -229,6 +229,7 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 	string firstName, lastName, startTime, endTime, bookingID;
 	time_t start, end;
 	bool booked;
+	vector<string> availableRooms;
 	while (true)
 	{
 		bool correctInfo = false;
@@ -295,8 +296,7 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 
 	for (int roomCounter = 0; roomCounter < rooms.size(); roomCounter++) // loop through rooms and bookings to find a free room
 	{
-		booked = false; // reset booked check at the start of each room
-
+		booked = false; // reset booked for each room
 		for (int bookingCounter = 0; bookingCounter < bookings.size(); bookingCounter++)
 		{
 			if (rooms[roomCounter] == bookings[bookingCounter].getRoomNumber()) // check that the booking is for the curretly selected room
@@ -308,47 +308,71 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 
 				if ((start >= bookingStart && start < bookingEnd) || (end > bookingStart && end <= bookingEnd))
 				{
-					booked = true;
+					booked = true; // if a room is booked then break out of the loop and move on
 					break;
 				}
 				else if ((bookingStart >= start && bookingStart < end) || (bookingEnd > start && bookingEnd <= end))
 				{
-					booked = true;
+					booked = true; // if a room is booked then break out of the loop and move on
 					break;
 				}
 			}
 		}
 
-		if (!booked)
+		if (!booked) // if a room is not booked then add it to the vector of available rooms
 		{
-			string createBookingChoice;
-			cout << "Room: " << rooms[roomCounter] << " is available, create booking? (Y/N)" << endl;
-			cin >> createBookingChoice;
-			if (toupper(createBookingChoice[0]) == 'Y')
-			{
-				startTime = dateTimeFormat(startTime, 'p'); // format the start and end times to replace space with | for storage
-				endTime = dateTimeFormat(endTime, 'p');
-				
-				for (int i = 0; i < lastName.length(); i++) // make sure that the client's last name is stored in lowercase to create the ID
-				{
-					lastName[i] = tolower(lastName[i]);
-				}
-				firstName[0] = tolower(firstName[0]); // make sure that the first letter of the first name is stored in lowercase to create the ID
-				string ID = firstName[0] + lastName.substr(0, 3) + startTime.substr(11, 2) + startTime.substr(0, 2) + startTime.substr(3, 2) + rooms[roomCounter]; // create a booking ID based on client name, room and time of the booking
-				lastName[0] = toupper(lastName[0]); // change the first letter of the last name back to uppercase for storage
-
-				ofstream bookingCreation("bookings.csv", ios::app); // open the bookings file and add the new booking
-				bookingCreation << startTime << "," << endTime << "," << ID << "," << rooms[roomCounter] << "," << lastName << endl;
-				bookingCreation.close();
-				bookings.push_back(booking(startTime, endTime, ID, rooms[roomCounter], lastName)); // add the new booking to the bookings vector for in application use
-				cout << "booking  created, press enter to continue" << endl;
-				cin;
-				cin.ignore(1000, '\n');
-				break;
-			}
+			availableRooms.push_back(rooms[roomCounter]);
 		}
 	}
-	if (booked)
+
+	if (availableRooms.size() > 0)
+	{
+		int correctRoom;
+		for (int i = 0; i < availableRooms.size(); i++)
+		{
+			cout << i + 1 << ". " << availableRooms[i] << endl;
+		}
+
+		while (true)
+		{
+			cout << "Enter the number of the selected room: ";
+			cin >> correctRoom;
+			correctRoom--;
+			if (correctRoom <= availableRooms.size() && correctRoom > -1)
+			{
+				break;
+			}
+			else
+			{
+				cout << "\nChoose a room from inside the list" << endl;;
+			}
+		}
+		string createBookingChoice;
+		cout << "Create booking? (Y/N)" << endl;
+		cin >> createBookingChoice;
+		if (toupper(createBookingChoice[0]) == 'Y')
+		{
+			startTime = dateTimeFormat(startTime, 'p'); // format the start and end times to replace space with | for storage
+			endTime = dateTimeFormat(endTime, 'p');
+
+			for (int i = 0; i < lastName.length(); i++) // make sure that the client's last name is stored in lowercase to create the ID
+			{
+				lastName[i] = tolower(lastName[i]);
+			}
+			firstName[0] = tolower(firstName[0]); // make sure that the first letter of the first name is stored in lowercase to create the ID
+			string ID = firstName[0] + lastName.substr(0, 3) + startTime.substr(11, 2) + startTime.substr(0, 2) + startTime.substr(3, 2) + availableRooms[correctRoom]; // create a booking ID based on client name, room and time of the booking
+			lastName[0] = toupper(lastName[0]); // change the first letter of the last name back to uppercase for storage
+
+			ofstream bookingCreation("bookings.csv", ios::app); // open the bookings file and add the new booking
+			bookingCreation << startTime << "," << endTime << "," << ID << "," << availableRooms[correctRoom] << "," << lastName << endl;
+			bookingCreation.close();
+			bookings.push_back(booking(startTime, endTime, ID, availableRooms[correctRoom], lastName)); // add the new booking to the bookings vector for in application use
+			cout << "booking  created, press enter to continue" << endl;
+			cin;
+			cin.ignore(1000, '\n');
+		}
+	}
+	else
 	{
 		cout << "No rooms available for the selected time." << endl;
 	}
