@@ -100,6 +100,20 @@ string dateTimeFormat(string time, char converstionType) // function to remove s
 	return time;
 }
 
+void removeSpaces(string& userIn)
+{
+	for (int i = 0; i < userIn.length(); i++) // change the space in the string for a pipe
+	{
+		if (userIn[i] == ' ')
+		{
+			for (int j = i; j < userIn.length(); j++)
+			{
+				userIn[j] = userIn[j + 1];
+			}
+		}
+	}
+}
+
 string findTimeSlot(string time, char startOrEnd)
 {
 	if (stoi(time.substr(11, 2)) % 2 != 0) // Check if the selected time fits into 2 hour time slots
@@ -222,8 +236,10 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 		{
 			cout << "Enter client first name: "; // Enter information for the booking
 			getline(cin, firstName);
+			removeSpaces(firstName); // remove any spaces that the user may have put in the string
 			cout << "Enter client last name: ";
 			getline(cin, lastName);
+			removeSpaces(lastName);
 			cout << "Enter start date and time (dd/mm/yyyy hh:mm) (24hr): ";
 			getline(cin, startTime);
 			cout << "Enter end date and time (dd/mm/yyyy hh:mm) (24hr): ";
@@ -250,7 +266,9 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 			{
 				system("cls");
 				string isCorrect;
-				cout << "First name: " << firstName << "\nLast name: " << lastName << "\nStart time: " << startTime << "\nEnd time: " << endTime << "\n\nis the entered info correct? (Y/N) "; // Ask user if data is correct as a final check
+				startTime = findTimeSlot(startTime, 's'); // find the timeslot that the client best fits
+				endTime = findTimeSlot(endTime, 'e');
+				cout << "First name: " << firstName << "\nLast name: " << lastName << "\nStart time: " << startTime << "\nEnd time: " << endTime << "\n\nis the info for the booking correct? (Y/N) "; // Ask user if data is correct with corrected timeslots
 				getline(cin, isCorrect);
 				if (toupper(isCorrect[0]) == 'Y')
 				{
@@ -262,8 +280,6 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 		system("cls");
 		dateTimeFormat(startTime, 'p'); // format the start and end times to replace space with |
 		dateTimeFormat(endTime, 'p');
-		startTime = findTimeSlot(startTime, 's'); // find the timeslot that the client best fits
-		endTime = findTimeSlot(endTime, 'e');
 		start = convertToTime(startTime); // convert the start and end times to time format
 		end = convertToTime(endTime);
 
@@ -342,45 +358,59 @@ void viewBooking(vector<booking> bookings)
 {
 	string searchInfo, startTime, endTime;
 	bool exit = false;
-	while (!exit)
+	while (!exit) //  keep running until the user wants to return to main menu
 	{
 		char searchOption;
-		cout << "Please choose a search method\n1. Search by ID\n2. Search by name\n\n3. Main menu\n: ";
+		cout << "Please choose an option\n1. View all\n2. Search by ID\n3. Search by name\n\n4. Main menu\n: "; // display menu for options and take user choice
 		cin >> searchOption;
 
 		switch (searchOption)
 		{
 		case '1':
-			cin.ignore(1000, '\n');
 			system("cls");
-			cout << "Enter booking ID: ";
-			getline(cin, searchInfo);
-
-			for (int i = 0; i < bookings.size(); i++)
+			for (int i = 0; i < bookings.size(); i++) // display all stored bookings to the user
 			{
-				if (searchInfo == bookings[i].getBookingID())
-				{
-					bookings[i].getBookingTime(startTime, endTime);
-					cout << "Booking found:\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << "\nLast name: " << bookings[i].getLastName() << '\n' << endl;
-				}
+				bookings[i].getBookingTime(startTime, endTime);
+				cout << "Booking ID: " << bookings[i].getBookingID() << "\nLast name: " << bookings[i].getLastName() << "\nRoom number: " << bookings[i].getRoomNumber() << "\nStart time: " << startTime << "\nEnd time: " << endTime << '\n' << endl;
 			}
 			break;
 		case '2':
 			cin.ignore(1000, '\n');
 			system("cls");
-			cout << "Enter last name: ";
+			cout << "Enter booking ID: "; // enter data to be searched
 			getline(cin, searchInfo);
 
-			for (int i = 0; i < bookings.size(); i++)
+			for (int i = 0; i < bookings.size(); i++) // loop through the stored bookings, displaying all with matching information
 			{
-				if (searchInfo == bookings[i].getLastName())
+				if (searchInfo == bookings[i].getBookingID())
 				{
 					bookings[i].getBookingTime(startTime, endTime);
-					cout << "Booking found:\nBooking ID: " << bookings[i].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << '\n' << endl;
+					cout << "Booking found:\nLast name: " << bookings[i].getLastName() << "\nRoom: " << bookings[i].getRoomNumber() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << '\n' << endl;
 				}
 			}
 			break;
 		case '3':
+			cin.ignore(1000, '\n');
+			system("cls");
+			cout << "Enter last name: "; // enter data to be searched
+			getline(cin, searchInfo);
+			removeSpaces(searchInfo); // remove spaces from user input
+			for (int i = 0; i < searchInfo.length(); i++) // make sure that the entered last name only has the first character as a capital
+			{
+				searchInfo[i] = tolower(searchInfo[i]);
+			}
+			searchInfo[0] = toupper(searchInfo[0]);
+
+			for (int i = 0; i < bookings.size(); i++) // loop through stored bookings, displaying all with matching information
+			{
+				if (searchInfo == bookings[i].getLastName())
+				{
+					bookings[i].getBookingTime(startTime, endTime);
+					cout << "Booking found:\nBooking ID: " << bookings[i].getBookingID() << "\nRoom: " << bookings[i].getRoomNumber() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << '\n' << endl;
+				}
+			}
+			break;
+		case '4':
 			exit = true;
 			break;
 		default:
@@ -393,8 +423,8 @@ void viewBooking(vector<booking> bookings)
 void deleteBooking(vector<booking>& bookings)
 {
 	string searchInfo, startTime, endTime, choice;
-	int listNum = 0;
-	vector<int> bookingsNum;
+	int listNum = 0; // used to display the correct list number to the user
+	vector<int> bookingsNum; // stores where in the bookings vector each found booking is stored
 
 	char searchOption;
 	cout << "Please choose a search method\n1. Search by ID\n2. Search by name\n: "; // User decides how they want to search for the desired booking
@@ -408,13 +438,13 @@ void deleteBooking(vector<booking>& bookings)
 		cout << "Enter booking ID: "; // input data to search for
 		getline(cin, searchInfo);
 
-		for (int i = 0; i < bookings.size(); i++)
+		for (int i = 0; i < bookings.size(); i++) // loops through stored bookings displaying all with matching info
 		{
 			if (searchInfo == bookings[i].getBookingID())
 			{
 				bookings[i].getBookingTime(startTime, endTime);
-				cout << "Booking " << listNum + 1 << ":\n" << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << "\nLast name: " << bookings[i].getLastName() << '\n' << endl; // if bookings are found output them to the user
-				bookingsNum.push_back(i);
+				cout << "Booking " << listNum + 1 << ":\n" << "\nLast name: " << bookings[i].getLastName() << "\nRoom: " << bookings[i].getRoomNumber() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << '\n' << endl; // if bookings are found output them to the user
+				bookingsNum.push_back(i); // add the found booking's index to the vector
 				listNum++;
 			}
 		}
@@ -425,14 +455,21 @@ void deleteBooking(vector<booking>& bookings)
 		system("cls");
 		cout << "Enter last name: "; // input data to search for
 		getline(cin, searchInfo);
+		removeSpaces(searchInfo); // remove spaces from user input
 
-		for (int i = 0; i < bookings.size(); i++)
+		for (int i = 0; i < searchInfo.length(); i++) // make sure that the entered last name only has the first character as a capital
+		{
+			searchInfo[i] = tolower(searchInfo[i]);
+		}
+		searchInfo[0] = toupper(searchInfo[0]);
+
+		for (int i = 0; i < bookings.size(); i++) // loop through stored bookings, displaying all with matching info
 		{
 			if (searchInfo == bookings[i].getLastName())
 			{
 				bookings[i].getBookingTime(startTime, endTime);
-				cout << "Booking " << listNum + 1 << ":\n" << "Booking ID: " << bookings[i].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << '\n' << endl; // if bookings are found output them to the user
-				bookingsNum.push_back(i);
+				cout << "Booking " << listNum + 1 << ":\n" << "Booking ID: " << bookings[i].getBookingID() << "\nRoom: " << bookings[i].getRoomNumber() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << '\n' << endl; // if bookings are found output them to the user
+				bookingsNum.push_back(i); // add the found booking's index to the vector
 				listNum++;
 			}
 		}
@@ -489,7 +526,7 @@ void deleteBooking(vector<booking>& bookings)
 		correctIndex = bookingsNum[correctBooking - 1]; // find the index of the booking in the bookings vector
 		bookings[correctIndex].getBookingTime(startTime, endTime);
 
-		cout << "Booking ID: " << bookings[correctIndex].getBookingID() << "\nStart time: " << startTime << "\nEnd time: " << endTime << "Room number: " << bookings[correctIndex].getRoomNumber() << "\nLast name: " << bookings[correctIndex].getLastName() << "\n\nAre you sure you want to delete this booking? (Y/N)" << endl; // check that the user has selected the correct booking
+		cout << "Booking ID: " << bookings[correctIndex].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom number: " << bookings[correctIndex].getRoomNumber() << "\nLast name: " << bookings[correctIndex].getLastName() << "\n\nAre you sure you want to delete this booking? (Y/N)" << endl; // check that the user has selected the correct booking
 		cin >> choice;
 
 		if (toupper(choice[0]) == 'Y')
@@ -514,7 +551,7 @@ int main()
 		string roomName;
 		int numOfRooms;
 		ofstream creatingRooms("rooms.txt");
-		cout << "no rooms found, please enter the number of rooms to create: ";
+		cout << "no rooms found, please enter the number of rooms to create: "; // ask the user how many rooms there are
 		cin >> numOfRooms;  
 		cin.ignore(1000, '\n');
 
