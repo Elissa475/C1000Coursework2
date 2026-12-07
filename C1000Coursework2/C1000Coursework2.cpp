@@ -295,7 +295,7 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 					booked = true;
 					break;
 				}
-				else if ((bookingStart > start && bookingStart < end) || (bookingEnd > start && bookingEnd < end))
+				else if ((bookingStart >= start && bookingStart < end) || (bookingEnd > start && bookingEnd <= end))
 				{
 					booked = true;
 					break;
@@ -318,7 +318,7 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 					lastName[i] = tolower(lastName[i]);
 				}
 				firstName[0] = tolower(firstName[0]); // make sure that the first letter of the first name is stored in lowercase to create the ID
-				string ID = firstName[0] + lastName.substr(0, 3) + startTime.substr(11, 2) + startTime.substr(0, 2) + startTime.substr(3, 2) + rooms[roomCounter][0]; // create a booking ID based on client name, room and time of the booking
+				string ID = firstName[0] + lastName.substr(0, 3) + startTime.substr(11, 2) + startTime.substr(0, 2) + startTime.substr(3, 2) + rooms[roomCounter]; // create a booking ID based on client name, room and time of the booking
 				lastName[0] = toupper(lastName[0]); // change the first letter of the last name back to uppercase for storage
 
 				ofstream bookingCreation("bookings.csv", ios::app); // open the bookings file and add the new booking
@@ -338,7 +338,7 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 	}
 }
 
-void viewBooking(vector<booking> bookings, vector<string> rooms)
+void viewBooking(vector<booking> bookings)
 {
 	string searchInfo, startTime, endTime;
 	bool exit = false;
@@ -390,85 +390,118 @@ void viewBooking(vector<booking> bookings, vector<string> rooms)
 	}
 }
 
-void deleteBooking(vector<booking>& bookings, vector<string> rooms)
+void deleteBooking(vector<booking>& bookings)
 {
-	string searchInfo, startTime, endTime;
+	string searchInfo, startTime, endTime, choice;
 	int listNum = 0;
-	vector<booking> foundBookings;
-	vector<int> foundBookingsNum;
 	vector<int> bookingsNum;
-	while (true)
+
+	char searchOption;
+	cout << "Please choose a search method\n1. Search by ID\n2. Search by name\n: "; // User decides how they want to search for the desired booking
+	cin >> searchOption;
+
+	switch (searchOption)
 	{
-		char searchOption;
-		cout << "Please choose a search method\n1. Search by ID\n2. Search by name\n: ";
-		cin >> searchOption;
+	case '1':
+		cin.ignore(1000, '\n');
+		system("cls");
+		cout << "Enter booking ID: "; // input data to search for
+		getline(cin, searchInfo);
 
-		switch (searchOption)
+		for (int i = 0; i < bookings.size(); i++)
 		{
-		case '1':
-			cin.ignore(1000, '\n');
-			system("cls");
-			cout << "Enter booking ID: ";
-			getline(cin, searchInfo);
-
-			for (int i = 0; i < bookings.size(); i++)
+			if (searchInfo == bookings[i].getBookingID())
 			{
-				if (searchInfo == bookings[i].getBookingID())
-				{
-					bookings[i].getBookingTime(startTime, endTime);
-					cout << "Booking " << listNum + 1 << ":\n" << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << "\nLast name: " << bookings[i].getLastName() << '\n' << endl;
-					bookingsNum.push_back(i);
-					listNum++;
-					foundBookingsNum.push_back(listNum);
-				}
+				bookings[i].getBookingTime(startTime, endTime);
+				cout << "Booking " << listNum + 1 << ":\n" << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << "\nLast name: " << bookings[i].getLastName() << '\n' << endl; // if bookings are found output them to the user
+				bookingsNum.push_back(i);
+				listNum++;
 			}
-			break;
-		case '2':
-			cin.ignore(1000, '\n');
-			system("cls");
-			cout << "Enter last name: ";
-			getline(cin, searchInfo);
-
-			for (int i = 0; i < bookings.size(); i++)
-			{
-				if (searchInfo == bookings[i].getLastName())
-				{
-					bookings[i].getBookingTime(startTime, endTime);
-					cout << "Booking " << listNum + 1 << ":\n" << "Booking found:\nBooking ID: " << bookings[i].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << '\n' << endl;
-					bookingsNum.push_back(i);
-					listNum++;
-					foundBookingsNum.push_back(listNum);
-				}
-			}
-			break;
-		default:
-			cout << "Invalid option selected" << endl;
-			break;
 		}
+		break;
 
-		if (bookingsNum.size() == 0)
+	case '2':
+		cin.ignore(1000, '\n');
+		system("cls");
+		cout << "Enter last name: "; // input data to search for
+		getline(cin, searchInfo);
+
+		for (int i = 0; i < bookings.size(); i++)
 		{
-			cout << "No bookings found, try again" << endl;
-		}
-		else
-		{
-			if (bookingsNum.size() == 1)
+			if (searchInfo == bookings[i].getLastName())
 			{
-				string choice;
-				cout << "Are you sure you would like to delete this booking? (Y/N)" << endl;
-				cin >> choice;
-				if (toupper(choice[0]) == 'Y')
-				{
-					bookings.erase(bookings.begin() + bookingsNum[0]);
-					ofstream deleteBooking("bookings.csv");
-					for (int i = 0; i < bookings.size(); i++)
-					{
-						bookings[i].getBookingTime(startTime, endTime);
-						deleteBooking << startTime << "," << endTime << "," << bookings[i].getBookingID() << "," << bookings[i].getRoomNumber() << "," << bookings[i].getLastName() << endl;
-					}
-					deleteBooking.close();
-				}
+				bookings[i].getBookingTime(startTime, endTime);
+				cout << "Booking " << listNum + 1 << ":\n" << "Booking ID: " << bookings[i].getBookingID() << "\nStart time: " << dateTimeFormat(startTime, 's') << "\nEnd time: " << dateTimeFormat(endTime, 's') << "\nRoom: " << bookings[i].getRoomNumber() << '\n' << endl; // if bookings are found output them to the user
+				bookingsNum.push_back(i);
+				listNum++;
 			}
+		}
+		break;
+
+	default:
+		cout << "Invalid option selected" << endl; // if the user enters an invalid option print this
+		break;
+	}
+
+	if (bookingsNum.size() == 0)
+	{
+		cout << "No bookings found, press enter to continue" << endl; // if there are no bookings found tell the user
+		cin;
+		cin.ignore(1000, '\n');
+	}
+	else if (bookingsNum.size() == 1) // if there is only one booking in the list then the user doesn't need to select one
+	{
+		cout << "Are you sure you would like to delete this booking? (Y/N)" << endl; // double check that this is the correct booking
+		cin >> choice;
+
+		if (toupper(choice[0]) == 'Y')
+		{
+			bookings.erase(bookings.begin() + bookingsNum[0]); // delete the booking from the vector
+			ofstream deleteBooking("bookings.csv");
+			for (int i = 0; i < bookings.size(); i++) // clear the save file and rewrite the bookings into it now that the selected one has been deleted
+			{
+				bookings[i].getBookingTime(startTime, endTime);
+				deleteBooking << startTime << "," << endTime << "," << bookings[i].getBookingID() << "," << bookings[i].getRoomNumber() << "," << bookings[i].getLastName() << endl;
+			}
+			deleteBooking.close();
+		}
+	}
+	else
+	{
+		bool inRange;
+		int correctBooking, correctIndex;
+		do
+		{
+			cout << "Enter the number of the correct booking: "; // if there is more than one found booking then the user must select the correct one
+			cin >> correctBooking;
+
+			if (correctBooking <= bookingsNum.size()) // check that the selected booking is inside the range of the list
+			{
+				inRange = true;
+			}
+			else
+			{
+				inRange = false;
+			}
+		} while (!inRange);
+		
+		system("cls");
+		correctIndex = bookingsNum[correctBooking - 1]; // find the index of the booking in the bookings vector
+		bookings[correctIndex].getBookingTime(startTime, endTime);
+
+		cout << "Booking ID: " << bookings[correctIndex].getBookingID() << "\nStart time: " << startTime << "\nEnd time: " << endTime << "Room number: " << bookings[correctIndex].getRoomNumber() << "\nLast name: " << bookings[correctIndex].getLastName() << "\n\nAre you sure you want to delete this booking? (Y/N)" << endl; // check that the user has selected the correct booking
+		cin >> choice;
+
+		if (toupper(choice[0]) == 'Y')
+		{
+			bookings.erase(bookings.begin() + bookingsNum[correctIndex]); // remove the selected booking from the vector
+			ofstream deleteBooking("bookings.csv");
+			for (int i = 0; i < bookings.size(); i++) // clear the save file and rewrite the bookings into it now that the selected one has been deleted
+			{
+				bookings[i].getBookingTime(startTime, endTime);
+				deleteBooking << startTime << "," << endTime << "," << bookings[i].getBookingID() << "," << bookings[i].getRoomNumber() << "," << bookings[i].getLastName() << endl;
+			}
+			deleteBooking.close();
 		}
 	}
 }
@@ -538,11 +571,11 @@ int main()
 			break;
 		case '2': // delete a booking
 			system("cls");
-			deleteBooking(bookings, rooms);
+			deleteBooking(bookings);
 			break;
 		case '3': // view a booking
 			system("cls");
-			viewBooking(bookings, rooms);
+			viewBooking(bookings);
 			break;
 		case '4': // exit the application
 			exit = true;
