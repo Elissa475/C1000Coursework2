@@ -335,7 +335,7 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 
 		while (true)
 		{
-			cout << "Enter the number of the selected room: ";
+			cout << "Enter the list number of the selected room: ";
 			cin >> correctRoom;
 			correctRoom--;
 			if (correctRoom <= availableRooms.size() && correctRoom > -1)
