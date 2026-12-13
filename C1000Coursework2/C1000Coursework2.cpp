@@ -615,13 +615,30 @@ int main()
 	}
 	bookingsFile.close();
 
+	bool invalidOption = false;
 	while (true) // loop to keep the application running until the user exits
 	{
-		system("cls");
+		if (!invalidOption) // only clear the console if the error message for an invalid option isn't being displayed
+		{
+			system("cls");
+		}
+
+		invalidOption = false; // reset invalid option
 		displayMenu();  // display the main menu to the user when the application is run
+		string userSelection;
 		char option;
 		bool exit = false;
-		cin >> option; // get the user input for the menu option
+		cin >> userSelection; // get the user input for the menu option
+		if (userSelection.length() > 1)
+		{
+			cout << "Only select one option" << endl;
+			invalidOption = true;
+			continue;
+		}
+		else
+		{
+			option = userSelection[0];
+		}
 
 		switch (option)
 		{
@@ -642,7 +659,9 @@ int main()
 			exit = true;
 			break;
 		default: // invalid input
-			cout << "Invalid option, please try again." << endl;
+			system("cls");
+			cout << "Invalid option, try again." << endl;
+			invalidOption = true; // used to keep the error message on screen
 			break;
 		}
 
