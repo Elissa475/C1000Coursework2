@@ -369,7 +369,7 @@ void createBooking(vector<booking>& bookings, vector<string> rooms) // function 
 			bookings.push_back(booking(startTime, endTime, ID, availableRooms[correctRoom], lastName)); // add the new booking to the bookings vector for in application use
 			cout << "booking  created, press enter to continue" << endl;
 			cin;
-			cin.ignore(1000, '\n');
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
 		}
 	}
 	else
@@ -399,7 +399,7 @@ void viewBooking(vector<booking> bookings)
 			}
 			break;
 		case '2':
-			cin.ignore(1000, '\n');
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
 			system("cls");
 			cout << "Enter booking ID: "; // enter data to be searched
 			getline(cin, searchInfo);
@@ -414,7 +414,7 @@ void viewBooking(vector<booking> bookings)
 			}
 			break;
 		case '3':
-			cin.ignore(1000, '\n');
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');
 			system("cls");
 			cout << "Enter last name: "; // enter data to be searched
 			getline(cin, searchInfo);
@@ -457,7 +457,7 @@ void deleteBooking(vector<booking>& bookings)
 	switch (searchOption)
 	{
 	case '1':
-		cin.ignore(1000, '\n');
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
 		system("cls");
 		cout << "Enter booking ID: "; // input data to search for
 		getline(cin, searchInfo);
@@ -475,7 +475,7 @@ void deleteBooking(vector<booking>& bookings)
 		break;
 
 	case '2':
-		cin.ignore(1000, '\n');
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
 		system("cls");
 		cout << "Enter last name: "; // input data to search for
 		getline(cin, searchInfo);
@@ -508,7 +508,7 @@ void deleteBooking(vector<booking>& bookings)
 	{
 		cout << "No bookings found, press enter to continue" << endl; // if there are no bookings found tell the user
 		cin;
-		cin.ignore(1000, '\n');
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
 	}
 	else if (bookingsNum.size() == 1) // if there is only one booking in the list then the user doesn't need to select one
 	{
@@ -577,7 +577,7 @@ int main()
 		ofstream creatingRooms("rooms.txt");
 		cout << "no rooms found, please enter the number of rooms to create: "; // ask the user how many rooms there are
 		cin >> numOfRooms;  
-		cin.ignore(1000, '\n');
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
 		for (int i = 0; i < numOfRooms; i++)
 		{
@@ -644,7 +644,7 @@ int main()
 		switch (option)
 		{
 		case '1': // create a booking
-			cin.ignore(1000, '\n'); // clear the input buffer for the first input of the function 
+			cin.ignore(numeric_limits<streamsize>::max(), '\n'); // clear the input buffer for the first input of the function 
 			system("cls");
 			createBooking(bookings, rooms);
 			break;
