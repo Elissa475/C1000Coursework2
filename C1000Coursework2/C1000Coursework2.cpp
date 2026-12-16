@@ -581,6 +581,7 @@ int main()
 
 		for (int i = 0; i < numOfRooms; i++)
 		{
+			cout << "Room number:" << endl;
 			getline(cin, roomName);
 			creatingRooms << roomName << endl;
 		}
